@@ -104,7 +104,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	state->pixel_buffer = SDL_CreateTexture(state->renderer, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_TARGET, 320, 240);
 	SDL_SetTextureScaleMode(state->pixel_buffer, SDL_SCALEMODE_NEAREST);
 
-	state->arrow_sprite = SDL_CreateTexture(state->renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, 11, 75);
+	state->arrow_sprite = SDL_CreateTexture(state->renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, 11, 11);
 	SDL_SetTextureScaleMode(state->arrow_sprite, SDL_SCALEMODE_NEAREST);
 	SDL_SetRenderTarget(state->renderer, state->arrow_sprite);
 	SDL_SetRenderDrawColor(state->renderer, 0, 0, 0, 0);
@@ -137,7 +137,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 
 	state->arm_len = 0.5;
 
-	state->scale = 0.75;
+	state->scale = 0.5;
 
 	return SDL_APP_CONTINUE;
 
@@ -426,8 +426,16 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 				closest_hold_relative.x,
 				closest_hold_relative.y
 			);
+
+	float closest_hold_angle2 = atan2(
+				closest_hold_relative.y,
+				closest_hold_relative.x
+			);
 	float dist_lengthen = fmax(v2_magnitude(closest_hold_relative), 1);
-	SDL_RenderTextureRotated(state->renderer, state->arrow_sprite, NULL, &(SDL_FRect){screenspace_robot_center_x - 11, screenspace_robot_center_y - (75 * dist_lengthen), 11 * 2, (75 * dist_lengthen) * 2}, -closest_hold_angle / M_PI * 180 + 180, NULL, SDL_FLIP_NONE);
+	//SDL_FRect arrow_dstrect = {screenspace_robot_center_x - 11, screenspace_robot_center_y - (11 * dist_lengthen), 11 * 2, (11 * dist_lengthen) * 2 + 50};
+	SDL_FRect arrow_dstrect = {screenspace_robot_center_x - 11*state->scale + cos(closest_hold_angle2) * 75 * state->scale, screenspace_robot_center_y - (11 * dist_lengthen * state->scale) + sin(closest_hold_angle2) * 75 * state->scale, 11 * 2 * state->scale, (11 * dist_lengthen) * 2 * state->scale};
+	//SDL_FRect arrow_srcrect = {0, 0, state->arrow_sprite->w, state->arrow_sprite->h + 50};
+	SDL_RenderTextureRotated(state->renderer, state->arrow_sprite, NULL, &arrow_dstrect, -closest_hold_angle / M_PI * 180 + 180, &(SDL_FPoint){arrow_dstrect.w / 2, arrow_dstrect.h / 2}, SDL_FLIP_NONE);
 
 	//SDL_RenderRect(state->renderer, &robot_rect);
 	//SDL_BlitSurface(st->robot_sprite, , );
