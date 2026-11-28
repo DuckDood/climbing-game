@@ -137,7 +137,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 
 	state->arm_len = 0.5;
 
-	state->scale = 0.5;
+	state->scale = 1;
 
 	return SDL_APP_CONTINUE;
 
@@ -209,6 +209,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	int closest_index = 0;
 	float closest_dist = INFINITY;
 	bool intersect = 0;
+	state->scale = state->scale * 0.99 + 1/(fabs(state->robot.position.y) + 1) * 0.01;
 	//if(mouse_down) {
 	for(int i = 0; i < hold_count; ++i) {
 
@@ -457,6 +458,9 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 	end_ball_update_2d(&state->robot, 1/60.);
 	end_ball_update_2d(&state->arm_end, 1/60.);
+	if(grounded && kbd_state[SDL_SCANCODE_W]) {
+		state->robot.velocity.y -= 1.5;
+	}
 
 	if(grounded) {
 		state->robot.velocity = v2_fmult(state->robot.velocity, 0.95);
