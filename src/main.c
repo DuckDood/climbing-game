@@ -66,6 +66,8 @@ struct appstate {
 
 	int width;
 	int height;
+
+	float scale;
 };
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
@@ -135,6 +137,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 
 	state->arm_len = 0.5;
 
+	state->scale = 0.75;
+
 	return SDL_APP_CONTINUE;
 
 
@@ -179,7 +183,8 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 	return SDL_APP_CONTINUE;
 }
 
-#define TO_SCREENSPACE(x, y, z, w) ((((x - y)*w) * 0.5 + 0.5) * z)
+#define TO_SCREENSPACE(x, y, z, w) ((((x - y)*state->scale*w) * 0.5 + 0.5) * z)
+#define WIDTH_TO_SCREENSPACE(s, w, a) (s * state->scale * w * a)
 
 // no clue i just wrote stuff without thinking
 float hash(int seed) {
@@ -383,15 +388,17 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 	//float robot_width_scsp = TO_SCREENSPACE(robot_width * aspect_ratio, 0, state->width);
 	//float robot_height_scsp = TO_SCREENSPACE(robot_height, 0, state->width);
-	float robot_width_scsp = robot_width * state->width * aspect_ratio;
-	float robot_height_scsp = robot_height * state->height;
+	//float robot_width_scsp = robot_width * state->width * aspect_ratio;
+	float robot_width_scsp = WIDTH_TO_SCREENSPACE(robot_width, state->width, aspect_ratio);
+	
+	float robot_height_scsp = WIDTH_TO_SCREENSPACE(robot_height, state->height, 1);
 
 	SDL_SetRenderDrawColor(state->renderer, 255, 0, 0, 255);
 
 
 	for(int i = 0; i < hold_count; i++) {
-		float width = holds[i].radius * state->width * aspect_ratio;
-		float height = holds[i].radius * state->height;
+		float width = WIDTH_TO_SCREENSPACE(holds[i].radius, state->width, aspect_ratio);
+		float height = WIDTH_TO_SCREENSPACE(holds[i].radius, state->height, 1);
 
 		float x = TO_SCREENSPACE(holds[i].pos.x, state->cam_x, state->width, aspect_ratio);
 		float y = TO_SCREENSPACE(holds[i].pos.y, state->cam_y, state->height, 1);
@@ -402,10 +409,10 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 
 	float t = -((state->arm_len - 0.6) / (0.8 - 0.6) + 0.5);
-	float offset = ( (96. / 180) * state->width * aspect_ratio / 2/3) * t;
+	float offset = state->scale * ( (96. / 180) * state->width * aspect_ratio / 2/3) * t;
 	SDL_FRect arm_srcrect = {offset /2, 0, 196-offset, 32};
-	SDL_FRect arm_rect = {screenspace_robot_center_x, screenspace_robot_center_y - (36./180) * state->height / 4, (96. / 180) * state->width * aspect_ratio / 2-offset, (36. / 180) * state->height / 2};
-	SDL_FPoint arm_center = {0, (36. / 180) * state->height / 4};
+	SDL_FRect arm_rect = {screenspace_robot_center_x, screenspace_robot_center_y - state->scale * (36./180) * state->height / 4, state->scale * (96. / 180) * state->width * aspect_ratio / 2-offset, state->scale *(36. / 180) * state->height / 2};
+	SDL_FPoint arm_center = {0, state->scale * (36. / 180) * state->height / 4};
 	if(grabbed) {
 		SDL_RenderTextureRotated(state->renderer, state->armclose_sprite, &arm_srcrect, &arm_rect, real_arm_angle / M_PI * 180, &arm_center, SDL_FLIP_NONE);
 	} else {
