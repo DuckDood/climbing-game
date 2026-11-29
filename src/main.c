@@ -242,7 +242,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 
 	SDL_SetRenderTarget(state->renderer, state->pixel_buffer);
-	SDL_SetRenderDrawColor(state->renderer, 0, 0, 0, 255);
+	SDL_SetRenderDrawColor(state->renderer, 192, 192, 255, 255);
 	SDL_RenderClear(state->renderer);
 	SDL_SetRenderScale(state->renderer, (float)state->pixel_buffer->w /  state->width,  (float)state->pixel_buffer->h /  state->height);
 
