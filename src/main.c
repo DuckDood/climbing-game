@@ -167,6 +167,14 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
 	if(appstate == NULL) goto exit_now;
 	struct appstate *state = appstate;
 
+#if DEV == 1
+	printf("\nhold hold_data[] = {\n");
+	for(int i = 0; i < state->hold_count; ++i) {
+		printf("{{%f, %f}, %f},\n", state->holds[i].pos.x, state->holds[i].pos.y, state->holds[i].radius);
+	}
+	printf("};\nint hold_data_count = %i;", state->hold_count);
+#endif
+
 	SDL_DestroyRenderer(state->renderer);
 	SDL_DestroyWindow(state->window);
 
