@@ -66,6 +66,8 @@ struct appstate {
 
 	SDL_Texture *pixel_buffer;
 
+	SDL_Texture *dirt_sprite;
+
 
 	int width;
 	int height;
@@ -105,6 +107,10 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 
 	state->hold_sprite = SDL_CreateTextureFromSurface(state->renderer, SDL_LoadPNG("resources/hold.png"));
 	SDL_SetTextureScaleMode(state->hold_sprite, SDL_SCALEMODE_PIXELART);
+
+	state->dirt_sprite = SDL_CreateTextureFromSurface(state->renderer, SDL_LoadPNG("resources/dirt.png"));
+	SDL_SetTextureScaleMode(state->dirt_sprite, SDL_SCALEMODE_PIXELART);
+
 
 
 	state->pixel_buffer = SDL_CreateTexture(state->renderer, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_TARGET, 320, 240);
@@ -522,9 +528,12 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 	//SDL_RenderLine(state->renderer, screenspace_robot_center_x, screenspace_robot_center_y, screenspace_arm_center_x, screenspace_arm_center_y);
 
-	SDL_RenderLine(state->renderer, 0, floor_y + 0, state->width, floor_y + 0);
+	/*SDL_RenderLine(state->renderer, 0, floor_y + 0, state->width, floor_y + 0);
 	SDL_RenderLine(state->renderer, 0, floor_y + 1, state->width, floor_y + 1);
-	SDL_RenderLine(state->renderer, 0, floor_y + 2, state->width, floor_y + 2);
+	SDL_RenderLine(state->renderer, 0, floor_y + 2, state->width, floor_y + 2);*/
+	
+	//SDL_RenderTextureTiled(state->renderer, state->dirt_sprite, NULL, 2, &(SDL_FRect){TO_SCREENSPACE(-10, state->cam_x, state->width, aspect_ratio), floor_y, robot_width_scsp * 100, robot_height_scsp});
+	SDL_RenderTextureTiled(state->renderer, state->dirt_sprite, NULL, 1.5 * state->scale, &(SDL_FRect){TO_SCREENSPACE(-10, state->cam_x, state->width, aspect_ratio), floor_y, robot_width_scsp * 100, robot_height_scsp});
 
 	SDL_RenderPresent(state->renderer);
 
