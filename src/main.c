@@ -218,6 +218,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 			if(placement_mode) {
 				scale_placement += event->wheel.y / 10;
 			}
+			if(scale_placement < 0.15) scale_placement = 0.15;
 #endif
 			break;
 	}
@@ -253,7 +254,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	float closest_dist = INFINITY;
 	bool intersect = 0;
 	//state->scale = state->scale * 0.99 + 1/(fabs(state->robot.position.y) + 1) * 0.01;
-	state->scale = 1;
+	//state->scale = state->scale * 0.99 + 0.01 * exp(-v2_magnitude(state->robot.velocity) / 10);
 
 	for(int i = 0; i < state->hold_count; ++i) {
 
@@ -300,6 +301,9 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	}
 
 #endif
+	if(state->cam_y + 1/state->scale - 0.1 > 0.9) {
+		state->cam_y = 0.9 - 1/state->scale + 0.1;
+	}
 
 
 	state->robot.velocity.y += 0.05;
