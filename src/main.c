@@ -193,7 +193,7 @@ float cam_x_placement = 0;
 float cam_y_placement = 0;
 float scale_placement = 1;
 
-int right_down_before = false;
+int has_selected_hold = false;
 hold *selected_hold = NULL;
 #endif
 
@@ -331,7 +331,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		mouse_pos_world.y = (mouse_y / state->height * 2 - 1) / state->scale + state->cam_y; 
 
 		if(right_mouse_down) {
-			if(right_down_before) {
+			if(has_selected_hold) {
 				selected_hold->pos = mouse_pos_world;
 			} else {
 				int found_hold = 0;
@@ -344,11 +344,11 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 					}
 				}
 				if(found_hold) {
-					right_down_before = true;
+					has_selected_hold = true;
 				}
 			}
 		} else {
-			right_down_before = false;
+			has_selected_hold = false;
 		}
 	}
 
