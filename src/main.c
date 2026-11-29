@@ -192,6 +192,9 @@ int placement_mode = false;
 float cam_x_placement = 0;
 float cam_y_placement = 0;
 float scale_placement = 1;
+
+int right_down_before = false;
+hold *selected_hold = NULL;
 #endif
 
 
@@ -213,6 +216,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 			break;
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 #if DEV == 1
+			if(event->button.button == SDL_BUTTON_LEFT) {
 			if(placement_mode) {
 				state->hold_count++;
 				state->holds = realloc(state->holds, state->hold_count * sizeof(hold));
@@ -224,6 +228,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 				state->holds[state->hold_count - 1].pos.x = (mouse_x / state->width * 2 - 1) / ((float)state->height / state->width) / state->scale + state->cam_x; 
 				state->holds[state->hold_count - 1].pos.y = (mouse_y / state->height * 2 - 1) / state->scale + state->cam_y; 
 				state->holds[state->hold_count - 1].radius = 0.1;
+			}
 			}
 #endif
 			break;
@@ -296,10 +301,15 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 	
 #if DEV == 1
+
+
 	if(placement_mode) {
 		state->scale = scale_placement;
 		state->cam_x = cam_x_placement;
 		state->cam_y = cam_y_placement;
+		if(state->cam_y + 1/state->scale - 0.1 > 0.9) {
+			state->cam_y = 0.9 - 1/state->scale + 0.1;
+		}
 
 		if(kbd_state[SDL_SCANCODE_LEFT]) {
 			cam_x_placement-=0.1;
@@ -313,6 +323,33 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		if(kbd_state[SDL_SCANCODE_DOWN]) {
 			cam_y_placement+=0.1;
 		} 
+
+		mouse_flags = SDL_GetMouseState(&mouse_x, &mouse_y);
+		int right_mouse_down = SDL_BUTTON_RMASK & mouse_flags;
+		vec2 mouse_pos_world;
+		mouse_pos_world.x = (mouse_x / state->width * 2 - 1) / ((float)state->height / state->width) / state->scale + state->cam_x; 
+		mouse_pos_world.y = (mouse_y / state->height * 2 - 1) / state->scale + state->cam_y; 
+
+		if(right_mouse_down) {
+			if(right_down_before) {
+				selected_hold->pos = mouse_pos_world;
+			} else {
+				int found_hold = 0;
+				for(int i = 0; i < state->hold_count; ++i) {
+					if(v2_magnitude(v2_sub(state->holds[i].pos, mouse_pos_world)) < state->holds[i].radius) {
+						//state->holds[i].pos = mouse_pos_world;
+						selected_hold = &state->holds[i];
+						found_hold = 1;
+						break;
+					}
+				}
+				if(found_hold) {
+					right_down_before = true;
+				}
+			}
+		} else {
+			right_down_before = false;
+		}
 	}
 
 #endif
