@@ -261,6 +261,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	bool intersect = 0;
 	//state->scale = state->scale * 0.99 + 1/(fabs(state->robot.position.y) + 1) * 0.01;
 	//state->scale = state->scale * 0.99 + 0.01 * exp(-v2_magnitude(state->robot.velocity) / 10);
+	state->scale = 1;
 
 	for(int i = 0; i < state->hold_count; ++i) {
 
@@ -394,35 +395,6 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 	//float screenspace_arm_end_pos_x = TO_SCREENSPACE(state->arm_end_x * aspect_ratio, state->cam_x, state->width);
 	//float screenspace_arm_end_pos_y = TO_SCREENSPACE(state->arm_end_y, state->cam_y, state->height);
-	
-
-	SDL_Vertex height_vertices[6];
-
-	height_vertices[0].position.x = TO_SCREENSPACE(0, state->cam_x, state->width, aspect_ratio);
-	height_vertices[0].position.y = TO_SCREENSPACE(0, state->cam_y, state->height, 1);
-
-	height_vertices[0].color.a = 1;
-	height_vertices[0].color.r = 1;
-	height_vertices[0].color.g = 1;
-	height_vertices[0].color.b = 1;
-
-	height_vertices[1].position.x = TO_SCREENSPACE(0, state->cam_x, state->width, aspect_ratio);
-	height_vertices[1].position.y = TO_SCREENSPACE(-20, state->cam_y, state->height, 1);
-
-	height_vertices[1].color.a = 1;
-	height_vertices[1].color.r = 1;
-	height_vertices[1].color.g = 0;
-	height_vertices[1].color.b = 0;
-
-	height_vertices[2].position.x = TO_SCREENSPACE(1, state->cam_x, state->width, aspect_ratio);
-	height_vertices[2].position.y = TO_SCREENSPACE(-20, state->cam_y, state->height, 1);
-
-	height_vertices[2].color.a = 1;
-	height_vertices[2].color.r = 1;
-	height_vertices[2].color.g = 0;
-	height_vertices[2].color.b = 0;
-
-	SDL_RenderGeometry(state->renderer, NULL, height_vertices, 3, NULL, 0);
 
 	float floor_y = TO_SCREENSPACE(0.9, state->cam_y, state->height, 1);
 
