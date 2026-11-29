@@ -12,20 +12,23 @@
 #define M_PI 3.141592653589793238462643
 #endif
 
+#ifndef DEV
+#define DEV 1
+#endif
 
 typedef struct {
 	vec2 pos;
 	float radius;
 } hold;
 
-hold holds[] = {
-	{{0, -0.1}, 0.1},
+hold hold_data[] = {
+	/*{{0, -0.1}, 0.1},
 	{{1, 0.3}, 0.1},
 	{{2, -0.1}, 0.1},
 	{{3, -0.1}, 0.1},
-	{{6, -2}, 0.1},
+	//{{6, -2}, 0.1},*/
 };
-int hold_count = 5;
+int hold_data_count = 0;
 
 struct appstate {
 	SDL_Window *window;
@@ -68,6 +71,9 @@ struct appstate {
 	int height;
 
 	float scale;
+
+	hold *holds;
+	int hold_count;
 };
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
@@ -75,8 +81,6 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	if(*appstate == NULL) {
 		fprintf(stderr, "Failed to allocate memory for app\n");
 		goto exit;
-		
-
 	}
 	struct appstate *state = *appstate;
 	
@@ -87,6 +91,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	if(!SDL_CreateWindowAndRenderer("climbing", 800, 600, 0, &state->window, &state->renderer)) {
 		goto exit;
 	}
+
+	state->holds = malloc(sizeof(hold_data));
 
 	state->robot_sprite = SDL_CreateTextureFromSurface(state->renderer, SDL_LoadPNG("resources/robot.png"));
 	SDL_SetTextureScaleMode(state->robot_sprite, SDL_SCALEMODE_PIXELART);
@@ -139,6 +145,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 
 	state->scale = 1;
 
+	memcpy(state->holds, hold_data, sizeof(hold_data));
+	state->hold_count = hold_data_count;
+
 	return SDL_APP_CONTINUE;
 
 
@@ -156,11 +165,21 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
 	SDL_DestroyWindow(state->window);
 
 
+	free(state->holds);
 	free(appstate);
 
 exit_now:
 	SDL_Quit();
 }
+
+
+#if DEV == 1
+int placement_mode = false;
+float cam_x_placement = 0;
+float cam_y_placement = 0;
+float scale_placement = 1;
+#endif
+
 
 SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 	struct appstate *state = appstate;
@@ -168,14 +187,38 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 		case SDL_EVENT_QUIT:
 			return SDL_APP_SUCCESS;
 			break;
+		case SDL_EVENT_KEY_DOWN:
+#if DEV == 1
+			switch(event->key.key) {
+				case SDLK_P:
+				placement_mode = !placement_mode;
+					
+				break;
+			}
+#endif
+			break;
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
-			/*state->arm_lock_pos = state->arm_end.position;
-			int grabbed = 0;
-			for(int i = 0; i < hold_count; ++i) {
-				if(v2_magnitude(v2_sub(holds[i].pos, state->arm_end.position)) < holds[i].radius) {
-					grabbed = 1;
-				}
-			}*/
+#if DEV == 1
+			if(placement_mode) {
+				state->hold_count++;
+				state->holds = realloc(state->holds, state->hold_count * sizeof(hold));
+				float mouse_x;
+				float mouse_y;
+
+				SDL_MouseButtonFlags mouse_flags = SDL_GetMouseState(&mouse_x, &mouse_y);
+
+				state->holds[state->hold_count - 1].pos.x = (mouse_x / state->width * 2 - 1) / ((float)state->height / state->width) / state->scale + state->cam_x; 
+				state->holds[state->hold_count - 1].pos.y = (mouse_y / state->height * 2 - 1) / state->scale + state->cam_y; 
+				state->holds[state->hold_count - 1].radius = 0.1;
+			}
+#endif
+			break;
+		case SDL_EVENT_MOUSE_WHEEL:
+#if DEV == 1
+			if(placement_mode) {
+				scale_placement += event->wheel.y / 10;
+			}
+#endif
 			break;
 	}
 
@@ -209,25 +252,55 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	int closest_index = 0;
 	float closest_dist = INFINITY;
 	bool intersect = 0;
-	state->scale = state->scale * 0.99 + 1/(fabs(state->robot.position.y) + 1) * 0.01;
-	//if(mouse_down) {
-	for(int i = 0; i < hold_count; ++i) {
+	//state->scale = state->scale * 0.99 + 1/(fabs(state->robot.position.y) + 1) * 0.01;
+	state->scale = 1;
 
-		float distance = v2_magnitude(v2_sub(holds[i].pos, state->arm_end.position));
+	for(int i = 0; i < state->hold_count; ++i) {
+
+		float distance = v2_magnitude(v2_sub(state->holds[i].pos, state->arm_end.position));
 		if(distance < closest_dist) {
 			closest_dist = distance;
 			closest_index = i;
 		}
-		//if(v2_magnitude(v2_sub(holds[i].pos, state->arm_end.position)) < holds[i].radius) {
-		if(distance < holds[i].radius) {
+		if(distance < state->holds[i].radius) {
 			intersect = 1;
 		}
-		//}
 	}
 	grabbed = intersect && mouse_down;
-	//}
+
+	if(grabbed) {
+		state->cam_y = state->cam_y * 0.95 + state->arm_end.position.y * 0.05;
+		state->cam_x = state->cam_x * 0.95 + state->arm_end.position.x * 0.05;
+	} else { 
+		state->cam_y = state->cam_y * 0.9 + state->robot.position.y * 0.1;
+		state->cam_x = state->cam_x * 0.95 + state->robot.position.x * 0.05;
+	}
 
 	const _Bool *kbd_state = SDL_GetKeyboardState(NULL);
+
+	
+#if DEV == 1
+	if(placement_mode) {
+		state->scale = scale_placement;
+		state->cam_x = cam_x_placement;
+		state->cam_y = cam_y_placement;
+
+		if(kbd_state[SDL_SCANCODE_LEFT]) {
+			cam_x_placement-=0.1;
+		} 
+		if(kbd_state[SDL_SCANCODE_RIGHT]) {
+			cam_x_placement+=0.1;
+		} 
+		if(kbd_state[SDL_SCANCODE_UP]) {
+			cam_y_placement-=0.1;
+		} 
+		if(kbd_state[SDL_SCANCODE_DOWN]) {
+			cam_y_placement+=0.1;
+		} 
+	}
+
+#endif
+
 
 	state->robot.velocity.y += 0.05;
 	state->arm_end.velocity.y += 0.05;
@@ -236,7 +309,10 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		state->arm_lock_pos = state->arm_end.position;
 		v2_fmult(state->arm_end.velocity, 0);
 	}
-	begin_ball_update_2d(&state->robot, 1./60);
+#if DEV == 1 
+	if(!placement_mode)
+#endif
+		begin_ball_update_2d(&state->robot, 1./60);
 	begin_ball_update_2d(&state->arm_end, 1./60);
 
 
@@ -258,6 +334,9 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	//arm_angle_diff *= arm_angle_diff;
 	arm_angle_diff = 1;
 
+#if DEV == 1
+	if(!placement_mode) {
+#endif
 	if(grabbed) {
 		state->arm_end.mass = 100;
 		state->arm_end.position = state->arm_lock_pos;
@@ -266,6 +345,9 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		state->arm_end.position.y += sin(wished_arm_angle) * 0.1 * arm_angle_diff;
 		state->arm_end.mass = 0.00001;
 	}
+#if DEV == 1
+	}
+#endif
 
 	//float arm_angle_diff = state->arm_angle - wished_arm_angle;
 	//https://stackoverflow.com/questions/11498169/dealing-with-angle-wrap-in-c-code
@@ -337,13 +419,6 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	//state->robot_velocity_y += 0.001;
 
 	//state->cam_x = (state->cam_x + state->robot_pos_x) * 0.5;
-	if(grabbed) {
-		state->cam_y = state->cam_y * 0.95 + state->arm_end.position.y * 0.05;
-		state->cam_x = state->cam_x * 0.95 + state->arm_end.position.x * 0.05;
-	} else { 
-		state->cam_y = state->cam_y * 0.9 + state->robot.position.y * 0.1;
-		state->cam_x = state->cam_x * 0.95 + state->robot.position.x * 0.05;
-	}
 
 
 	float robot_width = state->robot.radius/2;
@@ -397,12 +472,12 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	SDL_SetRenderDrawColor(state->renderer, 255, 0, 0, 255);
 
 
-	for(int i = 0; i < hold_count; i++) {
-		float width = WIDTH_TO_SCREENSPACE(holds[i].radius, state->width, aspect_ratio);
-		float height = WIDTH_TO_SCREENSPACE(holds[i].radius, state->height, 1);
+	for(int i = 0; i < state->hold_count; i++) {
+		float width = WIDTH_TO_SCREENSPACE(state->holds[i].radius, state->width, aspect_ratio);
+		float height = WIDTH_TO_SCREENSPACE(state->holds[i].radius, state->height, 1);
 
-		float x = TO_SCREENSPACE(holds[i].pos.x, state->cam_x, state->width, aspect_ratio);
-		float y = TO_SCREENSPACE(holds[i].pos.y, state->cam_y, state->height, 1);
+		float x = TO_SCREENSPACE(state->holds[i].pos.x, state->cam_x, state->width, aspect_ratio);
+		float y = TO_SCREENSPACE(state->holds[i].pos.y, state->cam_y, state->height, 1);
 		//SDL_RenderRect(state->renderer, &(SDL_FRect){x - width / 2, y - height / 2, width, height});
 		SDL_FRect hold_rect = {x- width / 2, y - height / 2, width, height};
 		SDL_RenderTextureRotated(state->renderer, state->hold_sprite, NULL, &hold_rect, hash(i) * 360, NULL, SDL_FLIP_NONE);
@@ -422,7 +497,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	SDL_FRect robot_rect = {screenspace_robot_center_x - robot_width_scsp / 2, screenspace_robot_center_y - robot_height_scsp / 2, robot_width_scsp, robot_height_scsp};
 
 	SDL_RenderTexture(state->renderer, state->robot_sprite, NULL, &robot_rect);
-	vec2 closest_hold_relative = v2_sub(holds[closest_index].pos, state->robot.position);
+	vec2 closest_hold_relative = v2_sub(state->holds[closest_index].pos, state->robot.position);
 	float closest_hold_angle = atan2(
 				closest_hold_relative.x,
 				closest_hold_relative.y
@@ -459,7 +534,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	end_ball_update_2d(&state->robot, 1/60.);
 	end_ball_update_2d(&state->arm_end, 1/60.);
 	if(grounded && kbd_state[SDL_SCANCODE_W]) {
-		state->robot.velocity.y -= 1.5;
+		state->robot.velocity.y = -1.5;
 	}
 
 	if(grounded) {
