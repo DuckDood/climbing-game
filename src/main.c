@@ -19,14 +19,15 @@
 typedef struct {
 	vec2 pos;
 	float radius;
+	int big;
 } hold;
 
 hold hold_data[] = {
-{{-0.010664, 0.022318}, 0.100000},
-{{0.420182, -0.971315}, 0.100000},
-{{0.954141, -1.750586}, 0.100000},
-{{2.003841, -1.869740}, 0.100000},
-{{2.018105, -3.907725}, 0.100000},
+{{-0.010664, 0.022318}, 0.100000, 0},
+{{0.420182, -0.971315}, 0.100000, 0},
+{{0.954141, -1.750586}, 0.100000, 0},
+{{2.003841, -1.869740}, 0.100000, 1},
+{{2.018105, -3.907725}, 0.100000, 0},
 };
 int hold_data_count = 5;
 
@@ -84,7 +85,7 @@ struct appstate {
 	int hold_count;
 	
 
-	bool hold4;
+	bool big_hold;
 };
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
@@ -173,7 +174,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	state->arm_len = 0.5;
 
 	state->scale = 1;
-	state->hold4 = false;
+	state->big_hold = false;
 
 	memcpy(state->holds, hold_data, sizeof(hold_data));
 	state->hold_count = hold_data_count;
@@ -194,7 +195,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
 #if DEV == 1
 	printf("\nhold hold_data[] = {\n");
 	for(int i = 0; i < state->hold_count; ++i) {
-		printf("{{%f, %f}, %f},\n", state->holds[i].pos.x, state->holds[i].pos.y, state->holds[i].radius);
+		printf("{{%f, %f}, %f, %i},\n", state->holds[i].pos.x, state->holds[i].pos.y, state->holds[i].radius, state->holds[i].big);
 	}
 	printf("};\nint hold_data_count = %i;", state->hold_count);
 #endif
@@ -252,6 +253,8 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 				state->holds[state->hold_count - 1].pos.x = (mouse_x / state->width * 2 - 1) / ((float)state->height / state->width) / state->scale + state->cam_x; 
 				state->holds[state->hold_count - 1].pos.y = (mouse_y / state->height * 2 - 1) / state->scale + state->cam_y; 
 				state->holds[state->hold_count - 1].radius = 0.1;
+				const _Bool *kbd_state = SDL_GetKeyboardState(NULL);
+				state->holds[state->hold_count - 1].big = kbd_state[SDL_SCANCODE_LSHIFT];
 			}
 			}
 #endif
@@ -301,7 +304,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	bool intersect = 0;
 	//state->scale = state->scale * 0.99 + 1/(fabs(state->robot.position.y) + 1) * 0.01;
 	//state->scale = state->scale * 0.99 + 0.01 * exp(-v2_magnitude(state->robot.velocity) / 10);
-	state->scale = state->scale * 0.97  + (1 + -0.4 * state->hold4) * 0.03;
+	state->scale = state->scale * 0.97  + (1 + -0.4 * state->big_hold) * 0.03;
 
 	for(int i = 0; i < state->hold_count; ++i) {
 
@@ -314,14 +317,14 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 			intersect = 1;
 		}
 	}
-	state->hold4 = false;
 	grabbed = intersect && mouse_down;
-	if(closest_index == 3 && grabbed) {
-		state->hold4 = true;
+	state->big_hold = false;
+	if(state->holds[closest_index].big && grabbed) {
+		state->big_hold = true;
 	}
 
 	if(grabbed) {
-		state->cam_y = state->cam_y * 0.95 + ((-0.75 * state->hold4 + state->arm_end.position.y) * 0.05);
+		state->cam_y = state->cam_y * 0.95 + ((-0.75 * state->big_hold + state->arm_end.position.y) * 0.05);
 		state->cam_x = state->cam_x * 0.95 + state->arm_end.position.x * 0.05;
 	} else { 
 		state->cam_y = state->cam_y * 0.9 + state->robot.position.y * 0.1;
@@ -364,6 +367,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		if(right_mouse_down) {
 			if(has_selected_hold) {
 				selected_hold->pos = mouse_pos_world;
+				selected_hold->big = kbd_state[SDL_SCANCODE_LSHIFT];
 			} else {
 				int found_hold = 0;
 				for(int i = 0; i < state->hold_count; ++i) {
@@ -545,7 +549,17 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 		float y = TO_SCREENSPACE(state->holds[i].pos.y, state->cam_y, state->height, 1);
 		//SDL_RenderRect(state->renderer, &(SDL_FRect){x - width / 2, y - height / 2, width, height});
 		SDL_FRect hold_rect = {x- width / 2, y - height / 2, width, height};
+#if DEV == 1
+		if(state->holds[i].big && placement_mode) {
+			SDL_SetTextureColorMod(state->hold_sprite, 128, 255, 255);
+		}
+#endif
 		SDL_RenderTextureRotated(state->renderer, state->hold_sprite, NULL, &hold_rect, hash(i) * 360, NULL, SDL_FLIP_NONE);
+#if DEV == 1
+		if(state->holds[i].big && placement_mode) {
+			SDL_SetTextureColorMod(state->hold_sprite, 255, 255, 255);
+		}
+#endif
 	}
 
 
