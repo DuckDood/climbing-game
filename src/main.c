@@ -635,9 +635,23 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 	SDL_SetRenderTarget(state->renderer, NULL);
 
+
 	SDL_SetRenderDrawColor(state->renderer, 0, 0, 0, 255);
 	SDL_RenderClear(state->renderer);
 	SDL_RenderTexture(state->renderer, state->pixel_buffer, NULL, NULL);
+
+
+#if DEV == 1 
+	if(placement_mode) {
+		SDL_SetRenderDrawColor(state->renderer, 255, 255, 255, 255);
+		SDL_SetRenderScale(state->renderer, 1, 2);
+		SDL_RenderDebugText(state->renderer, 0, 0, "Click adds hold, right click moves holds");
+		SDL_RenderDebugText(state->renderer, 0, 10, "Arrow keys to move view, scroll for camera zoom");
+		SDL_RenderDebugText(state->renderer, 0, 20, "LShift during add or move makes hold zoom out when grabbed");
+	}
+#endif
+
+	
 	SDL_RenderPresent(state->renderer);
 
 #if DEV == 1
