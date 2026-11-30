@@ -28,8 +28,18 @@ hold hold_data[] = {
 {{0.954141, -1.750586}, 0.100000, 0},
 {{2.003841, -1.869740}, 0.100000, 1},
 {{2.018105, -3.907725}, 0.100000, 0},
+{{1.347604, -4.510024}, 0.100000, 0},
+{{0.432292, -4.875962}, 0.100000, 0},
+{{-0.359338, -5.574178}, 0.100000, 0},
+{{-0.046280, -6.579089}, 0.100000, 0},
+{{-0.584170, -7.061175}, 0.100000, 1},
+{{1.397601, -7.379926}, 0.100000, 0},
+{{1.916887, -7.838458}, 0.100000, 0},
+{{2.613121, -8.577900}, 0.100000, 0},
+{{2.758025, -9.534021}, 0.100000, 1},
+{{4.755803, -11.844831}, 0.100000, 0},
 };
-int hold_data_count = 5;
+int hold_data_count = 15;
 
 struct appstate {
 	SDL_Window *window;
@@ -393,18 +403,28 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	}
 
 
+
+#if DEV == 1 
+	if(!placement_mode) {
+#endif
 	state->robot.velocity.y += 0.05;
 	state->arm_end.velocity.y += 0.05;
+#if DEV == 1 
+	}
+#endif
 
 	if(grabbed) {
 		state->arm_lock_pos = state->arm_end.position;
 		v2_fmult(state->arm_end.velocity, 0);
 	}
 #if DEV == 1 
-	if(!placement_mode)
+	if(!placement_mode) {
 #endif
 		begin_ball_update_2d(&state->robot, 1./60);
 	begin_ball_update_2d(&state->arm_end, 1./60);
+#if DEV == 1 
+	}
+#endif
 
 
 
@@ -614,10 +634,16 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	SDL_RenderPresent(state->renderer);
 
 #if DEV == 1
-	if(!placement_mode)
+	if(!placement_mode) {
 #endif
 		end_ball_update_2d(&state->robot, 1/60.);
 	end_ball_update_2d(&state->arm_end, 1/60.);
+#if DEV == 1 
+	}
+#endif
+
+
+
 	if(grounded && kbd_state[SDL_SCANCODE_W]) {
 		state->robot.velocity.y = -1.5;
 	}
