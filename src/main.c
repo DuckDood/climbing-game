@@ -22,13 +22,13 @@ typedef struct {
 } hold;
 
 hold hold_data[] = {
-	/*{{0, -0.1}, 0.1},
-	{{1, 0.3}, 0.1},
-	{{2, -0.1}, 0.1},
-	{{3, -0.1}, 0.1},
-	//{{6, -2}, 0.1},*/
+{{-0.010664, 0.022318}, 0.100000},
+{{0.420182, -0.971315}, 0.100000},
+{{0.954141, -1.750586}, 0.100000},
+{{2.003841, -1.869740}, 0.100000},
+{{2.018105, -3.907725}, 0.100000},
 };
-int hold_data_count = 0;
+int hold_data_count = 5;
 
 struct appstate {
 	SDL_Window *window;
@@ -69,6 +69,12 @@ struct appstate {
 	SDL_Texture *dirt_sprite;
 
 
+	SDL_Texture *tutorial_hop_text;
+	SDL_Texture *tutorial_swing_text;
+	SDL_Texture *tutorial_retract_text;
+	SDL_Texture *tutorial_grab_text;
+
+
 	int width;
 	int height;
 
@@ -76,6 +82,9 @@ struct appstate {
 
 	hold *holds;
 	int hold_count;
+	
+
+	bool hold4;
 };
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
@@ -110,6 +119,20 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 
 	state->dirt_sprite = SDL_CreateTextureFromSurface(state->renderer, SDL_LoadPNG("resources/dirt.png"));
 	SDL_SetTextureScaleMode(state->dirt_sprite, SDL_SCALEMODE_PIXELART);
+
+
+	state->tutorial_hop_text = SDL_CreateTextureFromSurface(state->renderer, SDL_LoadPNG("resources/hoptext.png"));
+	SDL_SetTextureScaleMode(state->tutorial_hop_text, SDL_SCALEMODE_PIXELART);
+
+	state->tutorial_swing_text = SDL_CreateTextureFromSurface(state->renderer, SDL_LoadPNG("resources/swingtext.png"));
+	SDL_SetTextureScaleMode(state->tutorial_swing_text, SDL_SCALEMODE_PIXELART);
+
+	state->tutorial_retract_text = SDL_CreateTextureFromSurface(state->renderer, SDL_LoadPNG("resources/retracttext.png"));
+	SDL_SetTextureScaleMode(state->tutorial_retract_text, SDL_SCALEMODE_PIXELART);
+
+	state->tutorial_grab_text = SDL_CreateTextureFromSurface(state->renderer, SDL_LoadPNG("resources/grabtext.png"));
+	SDL_SetTextureScaleMode(state->tutorial_grab_text, SDL_SCALEMODE_PIXELART);
+
 
 
 
@@ -150,6 +173,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 	state->arm_len = 0.5;
 
 	state->scale = 1;
+	state->hold4 = false;
 
 	memcpy(state->holds, hold_data, sizeof(hold_data));
 	state->hold_count = hold_data_count;
@@ -262,6 +286,9 @@ float hash(int seed) {
 SDL_AppResult SDL_AppIterate(void *appstate) {
 	struct appstate *state = appstate;
 
+	SDL_GetWindowSize(state->window, &state->width, &state->height);
+
+
 	float mouse_x;
 	float mouse_y;
 
@@ -274,7 +301,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	bool intersect = 0;
 	//state->scale = state->scale * 0.99 + 1/(fabs(state->robot.position.y) + 1) * 0.01;
 	//state->scale = state->scale * 0.99 + 0.01 * exp(-v2_magnitude(state->robot.velocity) / 10);
-	state->scale = 1;
+	state->scale = state->scale * 0.97  + (1 + -0.4 * state->hold4) * 0.03;
 
 	for(int i = 0; i < state->hold_count; ++i) {
 
@@ -287,10 +314,14 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 			intersect = 1;
 		}
 	}
+	state->hold4 = false;
 	grabbed = intersect && mouse_down;
+	if(closest_index == 3 && grabbed) {
+		state->hold4 = true;
+	}
 
 	if(grabbed) {
-		state->cam_y = state->cam_y * 0.95 + state->arm_end.position.y * 0.05;
+		state->cam_y = state->cam_y * 0.95 + ((-0.75 * state->hold4 + state->arm_end.position.y) * 0.05);
 		state->cam_x = state->cam_x * 0.95 + state->arm_end.position.x * 0.05;
 	} else { 
 		state->cam_y = state->cam_y * 0.9 + state->robot.position.y * 0.1;
@@ -499,6 +530,13 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	SDL_SetRenderDrawColor(state->renderer, 255, 0, 0, 255);
 
 
+	SDL_RenderTexture(state->renderer, state->tutorial_hop_text, NULL, &(SDL_FRect){TO_SCREENSPACE(-0.5, state->cam_x, state->width, aspect_ratio) - 128 * 1 * state->scale * aspect_ratio,TO_SCREENSPACE(0.3, state->cam_y, state->height, 1), 128 * 2 * state->scale * aspect_ratio, 32 * 2 * state->scale});
+	SDL_RenderTexture(state->renderer, state->tutorial_swing_text, NULL, &(SDL_FRect){TO_SCREENSPACE(0.5, state->cam_x, state->width, aspect_ratio) - 256 * 1 * state->scale * aspect_ratio,TO_SCREENSPACE(0.3, state->cam_y, state->height, 1), 256 * 2 * state->scale * aspect_ratio, 32 * 2 * state->scale});
+	SDL_RenderTexture(state->renderer, state->tutorial_grab_text, NULL, &(SDL_FRect){TO_SCREENSPACE(0.15, state->cam_x, state->width, aspect_ratio) - 256 * 1 * state->scale * aspect_ratio,TO_SCREENSPACE(-0.5, state->cam_y, state->height, 1), 256 * 2 * state->scale * aspect_ratio, 32 * 2 * state->scale});
+
+	SDL_RenderTexture(state->renderer, state->tutorial_retract_text, NULL, &(SDL_FRect){TO_SCREENSPACE(2, state->cam_x, state->width, aspect_ratio) - 256 * 1.5 * state->scale * aspect_ratio,TO_SCREENSPACE(-3.5, state->cam_y, state->height, 1), 256 * 3 * state->scale * aspect_ratio, 32 * 3 * state->scale});
+
+
 	for(int i = 0; i < state->hold_count; i++) {
 		float width = WIDTH_TO_SCREENSPACE(state->holds[i].radius, state->width, aspect_ratio);
 		float height = WIDTH_TO_SCREENSPACE(state->holds[i].radius, state->height, 1);
@@ -561,7 +599,10 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	SDL_RenderTexture(state->renderer, state->pixel_buffer, NULL, NULL);
 	SDL_RenderPresent(state->renderer);
 
-	end_ball_update_2d(&state->robot, 1/60.);
+#if DEV == 1
+	if(!placement_mode)
+#endif
+		end_ball_update_2d(&state->robot, 1/60.);
 	end_ball_update_2d(&state->arm_end, 1/60.);
 	if(grounded && kbd_state[SDL_SCANCODE_W]) {
 		state->robot.velocity.y = -1.5;
