@@ -85,6 +85,7 @@ struct appstate {
 	SDL_Texture *tutorial_retract_text;
 	SDL_Texture *tutorial_grab_text;
 
+	SDL_Texture *win_text;
 
 	int width;
 	int height;
@@ -143,6 +144,10 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 
 	state->tutorial_grab_text = SDL_CreateTextureFromSurface(state->renderer, SDL_LoadPNG("resources/grabtext.png"));
 	SDL_SetTextureScaleMode(state->tutorial_grab_text, SDL_SCALEMODE_PIXELART);
+
+
+	state->win_text = SDL_CreateTextureFromSurface(state->renderer, SDL_LoadPNG("resources/edittext.png"));
+	SDL_SetTextureScaleMode(state->win_text, SDL_SCALEMODE_PIXELART);
 
 
 
@@ -559,6 +564,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 	SDL_RenderTexture(state->renderer, state->tutorial_grab_text, NULL, &(SDL_FRect){TO_SCREENSPACE(0.15, state->cam_x, state->width, aspect_ratio) - 256 * 1 * state->scale * aspect_ratio,TO_SCREENSPACE(-0.5, state->cam_y, state->height, 1), 256 * 2 * state->scale * aspect_ratio, 32 * 2 * state->scale});
 
 	SDL_RenderTexture(state->renderer, state->tutorial_retract_text, NULL, &(SDL_FRect){TO_SCREENSPACE(2, state->cam_x, state->width, aspect_ratio) - 256 * 1.5 * state->scale * aspect_ratio,TO_SCREENSPACE(-3.5, state->cam_y, state->height, 1), 256 * 3 * state->scale * aspect_ratio, 32 * 3 * state->scale});
+
+	SDL_RenderTexture(state->renderer, state->win_text, NULL, &(SDL_FRect){TO_SCREENSPACE(hold_data[hold_data_count-1].pos.x, state->cam_x, state->width, aspect_ratio) - 128 * 1.5 * state->scale * aspect_ratio,TO_SCREENSPACE(hold_data[hold_data_count-1].pos.y-1, state->cam_y, state->height, 1), 128 * 3 * state->scale * aspect_ratio, 64 * 3 * state->scale});
 
 
 	for(int i = 0; i < state->hold_count; i++) {
